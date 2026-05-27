@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="description" content="MQTT WebSocket客户端">
+    <title>MQTT WebSocket 客户端</title>
+    <link href="css/bootstrap.min.css" rel="stylesheet">
+    <script src="js/jquery.slim.min.js"></script>
+    <script src="js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/mqtt@5/dist/mqtt.min.js"></script>
+</head>
+<body>
+    <nav class="navbar navbar-dark bg-dark">
+        <span class="navbar-brand mb-0 h1">MQTT WebSocket 客户端</span>
+        <span id="statusBadge" class="badge badge-secondary">未连接</span>
+    </nav>
+
+    <div class="container-fluid mt-3">
+        <div class="row">
+            <!-- 连接面板 -->
+            <div class="col-lg-4 col-md-6 mb-3">
+                <div class="card">
+                    <div class="card-header bg-primary text-white font-weight-bold">连接</div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label for="host">服务器地址</label>
+                            <input type="text" class="form-control form-control-sm" id="host" value="mqtt.p2hp.com">
+                        </div>
+                        <div class="form-group">
+                            <label for="port">端口 (WebSocket)</label>
+                            <input type="number" class="form-control form-control-sm" id="port" value="8083">
+                        </div>
+                        <div class="form-group">
+                            <label for="clientId">客户端 ID</label>
+                            <input type="text" class="form-control form-control-sm" id="clientId" placeholder="自动生成" readonly>
+                        </div>
+                        <div class="form-group">
+                            <label for="username">用户名</label>
+                            <input type="text" class="form-control form-control-sm" id="username" placeholder="可选">
+                        </div>
+                        <div class="form-group">
+                            <label for="password">密码</label>
+                            <input type="password" class="form-control form-control-sm" id="password" placeholder="可选">
+                        </div>
+                        <div class="form-group">
+                            <label for="keepAlive">Keep Alive (秒)</label>
+                            <input type="number" class="form-control form-control-sm" id="keepAlive" value="60">
+                        </div>
+                        <div class="form-check mb-2">
+                            <input type="checkbox" class="form-check-input" id="cleanSession" checked>
+                            <label class="form-check-label" for="cleanSession">Clean Session</label>
+                        </div>
+                        <div class="btn-group w-100" role="group">
+                            <button type="button" class="btn btn-success btn-sm" id="connectBtn">连接</button>
+                            <button type="button" class="btn btn-danger btn-sm" id="disconnectBtn" disabled>断开</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 订阅面板 -->
+            <div class="col-lg-4 col-md-6 mb-3">
+                <div class="card">
+                    <div class="card-header bg-info text-white font-weight-bold">订阅</div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label for="subTopic">主题</label>
+                            <input type="text" class="form-control form-control-sm" id="subTopic" placeholder="例如: test/topic">
+                        </div>
+                        <div class="form-group">
+                            <label for="subQos">QoS</label>
+                            <select class="form-control form-control-sm" id="subQos">
+                                <option value="0">0</option>
+                                <option value="1">1</option>
+                                <option value="2">2</option>
+                            </select>
+                        </div>
+                        <div class="btn-group w-100" role="group">
+                            <button type="button" class="btn btn-info btn-sm" id="subscribeBtn" disabled>订阅</button>
+                            <button type="button" class="btn btn-warning btn-sm" id="unsubscribeBtn" disabled>取消订阅</button>
+                        </div>
+                        <div class="mt-2">
+                            <small class="text-muted">已订阅主题:</small>
+                            <div id="subscribedTopics" class="mt-1"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 发布面板 -->
+            <div class="col-lg-4 col-md-6 mb-3">
+                <div class="card">
+                    <div class="card-header bg-success text-white font-weight-bold">发布</div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label for="pubTopic">主题</label>
+                            <input type="text" class="form-control form-control-sm" id="pubTopic" placeholder="例如: test/topic">
+                        </div>
+                        <div class="form-group">
+                            <label for="pubMessage">消息</label>
+                            <textarea class="form-control form-control-sm" id="pubMessage" rows="3" placeholder="输入消息内容"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="pubQos">QoS</label>
+                            <select class="form-control form-control-sm" id="pubQos">
+                                <option value="0">0</option>
+                                <option value="1">1</option>
+                                <option value="2">2</option>
+                            </select>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input type="checkbox" class="form-check-input" id="retain">
+                            <label class="form-check-label" for="retain">保留消息 (Retain)</label>
+                        </div>
+                        <button type="button" class="btn btn-success btn-sm btn-block" id="publishBtn" disabled>发布</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 消息日志 -->
+        <div class="row">
+            <div class="col-12 mb-3">
+                <div class="card">
+                    <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+                        <span class="font-weight-bold">消息日志</span>
+                        <button type="button" class="btn btn-light btn-sm" id="clearLogBtn">清空</button>
+                    </div>
+                    <div class="card-body p-0">
+                        <div id="messageLog" class="p-2" style="height: 300px; overflow-y: auto; background: #1e1e1e; color: #d4d4d4; font-family: 'Courier New', monospace; font-size: 13px;">
+                            <div class="text-muted">等待连接...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
